@@ -1,0 +1,1343 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>批量获取经纬度工具 Pro（独立版）</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --bg: #f5f8fc;
+            --panel-bg: rgba(255, 255, 255, 0.96);
+            --panel-border: #d8e7ff;
+            --text-main: #1f2a44;
+            --text-sub: #6b7a90;
+            --primary: #2f7df6;
+            --primary-hover: #1f6ae0;
+            --danger: #ef5b56;
+            --danger-bg: #fff4f2;
+            --warning: #f59f00;
+            --warning-bg: #fff8e6;
+            --success: #1e9b58;
+            --success-bg: #eefbf3;
+            --info: #2f7df6;
+            --info-bg: #eef5ff;
+            --input-bg: #ffffff;
+            --shadow: 0 14px 38px rgba(47, 125, 246, 0.12);
+            --radius: 18px;
+            --radius-sm: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body,
+        #container {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+        }
+
+        body {
+            overflow: hidden;
+        }
+
+        #container {
+            position: relative;
+        }
+
+        #controlPanel {
+            position: fixed;
+            top: 18px;
+            left: 18px;
+            z-index: 1000;
+            width: 360px;
+            max-height: calc(100vh - 36px);
+            overflow: visible;
+            padding: 20px;
+            border-radius: var(--radius);
+            border: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+            transition: width .2s ease, padding .2s ease, border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+        }
+
+        .panel-body {
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .panel-heading {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            height: 20px;
+            padding: 0 8px;
+            border-radius: 999px;
+            background: #ecf4ff;
+            color: var(--primary);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .panel-subtitle {
+            margin: 8px 0 0;
+            color: var(--text-sub);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .control-group {
+            margin-bottom: 14px;
+        }
+
+        .control-group label,
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .section-title {
+            margin-top: 6px;
+        }
+
+        .form-control,
+        .file-input {
+            width: 100%;
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 1px solid #d9e4f3;
+            border-radius: var(--radius-sm);
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .form-control:focus,
+        .file-input:focus {
+            border-color: #9fc2ff;
+            box-shadow: 0 0 0 4px rgba(47, 125, 246, 0.08);
+        }
+
+        .upload-box,
+        .key-box {
+            padding: 14px;
+            border: 1px dashed #b7cff7;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #f8fbff, #f2f7ff);
+        }
+
+        .upload-box .file-input {
+            padding: 8px;
+            background: transparent;
+            border: none;
+            min-height: auto;
+            box-shadow: none;
+        }
+
+        .hint,
+        .inline-hint {
+            margin-top: 8px;
+            color: var(--text-sub);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .hint-card {
+            margin-top: 8px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #f7faff;
+            color: var(--text-sub);
+            font-size: 12px;
+            line-height: 1.5;
+            border: 1px solid #e3eefc;
+        }
+
+        .inline-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .mode-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .mode-card {
+            padding: 10px 12px;
+            border: 1px solid #d9e4f3;
+            border-radius: 14px;
+            background: #fff;
+            cursor: pointer;
+            transition: border-color .2s ease, background-color .2s ease, transform .2s ease;
+        }
+
+        .mode-card.active {
+            border-color: #8fb9ff;
+            background: #f3f8ff;
+            transform: translateY(-1px);
+        }
+
+        .mode-card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .mode-card-desc {
+            margin-top: 4px;
+            font-size: 12px;
+            color: var(--text-sub);
+            line-height: 1.45;
+        }
+
+        .option-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #f8fbff;
+            border: 1px solid #e3eefc;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        .checkbox-label input {
+            width: 16px;
+            height: 16px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 44px;
+            padding: 0 14px;
+            border: 1px solid transparent;
+            border-radius: 14px;
+            background: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: .55;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2f7df6, #4a9bff);
+            color: #fff;
+            box-shadow: 0 10px 22px rgba(47, 125, 246, 0.22);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #1f6ae0, #3a8ef8);
+        }
+
+        .btn-secondary {
+            background: #fff;
+            color: var(--danger);
+            border-color: #ffd4cf;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--danger-bg);
+        }
+
+        .btn-download {
+            background: #fff;
+            color: var(--primary);
+            border-color: #cadcff;
+            min-height: 40px;
+        }
+
+        .toggle-panel-btn {
+            position: absolute;
+            top: 50%;
+            right: -18px;
+            width: 18px;
+            height: 72px;
+            padding: 0;
+            border: 1px solid #cadcff;
+            border-left: none;
+            border-radius: 0 12px 12px 0;
+            background: rgba(255, 255, 255, 0.96);
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transform: translateY(-50%);
+            box-shadow: 8px 8px 18px rgba(47, 125, 246, 0.10);
+        }
+
+        #controlPanel.collapsed {
+            width: 0;
+            padding: 0;
+            border-color: transparent;
+            background: transparent;
+            box-shadow: none;
+            overflow: visible;
+        }
+
+        #controlPanel.collapsed .panel-heading,
+        #controlPanel.collapsed .panel-body {
+            display: none;
+            max-height: 0;
+            overflow: hidden;
+        }
+
+        #controlPanel.collapsed .panel-header {
+            margin: 0;
+        }
+
+        #statusBox {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            font-size: 13px;
+            line-height: 1.6;
+            border: 1px solid transparent;
+            word-break: break-all;
+        }
+
+        .status-info {
+            display: block;
+            background: var(--info-bg);
+            color: var(--info);
+            border-color: #d7e7ff;
+        }
+
+        .status-success {
+            display: block;
+            background: var(--success-bg);
+            color: var(--success);
+            border-color: #d5f0df;
+        }
+
+        .status-warning {
+            display: block;
+            background: var(--warning-bg);
+            color: var(--warning);
+            border-color: #ffe2a8;
+        }
+
+        .status-error {
+            display: block;
+            background: #fff4f4;
+            color: #d94841;
+            border-color: #ffd6d6;
+        }
+
+        .progress-card {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: #f8fbff;
+            border: 1px solid #e3eefc;
+        }
+
+        .progress-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: #e8eff8;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #2f7df6, #6ab0ff);
+            transition: width .25s ease;
+        }
+
+        .download-section {
+            display: none;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px dashed #d9e4f3;
+        }
+
+        .download-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        #panel {
+            position: fixed;
+            top: 18px;
+            right: 18px;
+            z-index: 999;
+            width: 320px;
+            max-height: calc(100vh - 36px);
+            overflow-y: auto;
+            padding: 14px;
+            border-radius: var(--radius);
+            border: 1px solid var(--panel-border);
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: var(--shadow);
+            color: var(--text-main);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 1200px) {
+            #panel {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                overflow: auto;
+            }
+
+            #controlPanel {
+                top: 0;
+                left: 0;
+                width: 100%;
+                max-height: none;
+                height: auto;
+                border-radius: 0;
+                border-left: none;
+                border-right: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="container"></div>
+
+    <div id="controlPanel">
+        <div class="panel-header">
+            <div class="panel-heading">
+                <h1 class="panel-title">批量获取经纬度 <span class="badge">独立版</span></h1>
+                <p class="panel-subtitle">先填写高德 Web Key 与安全密钥，再加载地图并按名称批量查询经纬度。</p>
+            </div>
+            <button type="button" id="togglePanelBtn" class="toggle-panel-btn" title="收起面板">◀</button>
+        </div>
+
+        <div class="panel-body">
+        <div id="keySection" class="control-group">
+            <div class="key-box">
+                <div class="control-group">
+                    <label for="apiKeyInput">高德 Web Key</label>
+                    <input type="text" id="apiKeyInput" class="form-control" placeholder="请输入 Web 端 Key">
+                </div>
+                <div class="control-group" style="margin-bottom: 0;">
+                    <label for="apiSecretInput">安全密钥</label>
+                    <input type="text" id="apiSecretInput" class="form-control" placeholder="请输入安全密钥">
+                </div>
+                <div class="hint-card">加载地图前会先设置安全密钥，并将 Key 与密钥缓存到浏览器本地，方便下次继续使用。</div>
+                <div class="btn-row" style="margin-top: 12px;">
+                    <button id="loadMapBtn" class="btn btn-primary">验证并加载地图</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="mainControls" class="hidden">
+            <div class="control-group">
+                <label for="fileInput">上传查询文件</label>
+                <div class="upload-box">
+                    <input type="file" id="fileInput" class="file-input" accept=".txt,.csv,.xlsx,.xls">
+                    <div class="hint">支持格式：TXT、CSV、XLSX、XLS。</div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="headerModeSelect">首行处理</label>
+                <select id="headerModeSelect" class="form-control">
+                    <option value="auto">自动判断（推荐）</option>
+                    <option value="header">首行是表头</option>
+                    <option value="data">首行是数据</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="queryColumnSelect">选择查询列</label>
+                <select id="queryColumnSelect" class="form-control" disabled>
+                    <option value="0">第 1 列</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <div class="section-title">城市来源</div>
+                <div class="mode-grid">
+                    <div class="mode-card active" id="manualCityCard" data-mode="manual">
+                        <div class="mode-card-title">手动城市</div>
+                        <div class="mode-card-desc">适合单城市文件，所有行共用一个城市。</div>
+                    </div>
+                    <div class="mode-card" id="columnCityCard" data-mode="column">
+                        <div class="mode-card-title">城市列</div>
+                        <div class="mode-card-desc">适合多城市文件，按每行对应城市查询。</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="inline-grid">
+                <div class="control-group">
+                    <label for="manualCityInput">手动城市</label>
+                    <input type="text" id="manualCityInput" class="form-control" placeholder="例如：滁州、上海、北京">
+                </div>
+                <div class="control-group" id="cityColumnGroup">
+                    <label for="cityColumnSelect">城市列</label>
+                    <select id="cityColumnSelect" class="form-control" disabled>
+                        <option value="">不使用</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="option-row">
+                    <label class="checkbox-label" for="cityLimitCheckbox">
+                        <input type="checkbox" id="cityLimitCheckbox">
+                        <span>限制在城市内搜索</span>
+                    </label>
+                    <span class="inline-hint">已知城市时更稳</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="delaySelect">请求间隔</label>
+                <select id="delaySelect" class="form-control">
+                    <option value="350">350ms（起步）</option>
+                    <option value="500" selected>500ms（推荐）</option>
+                    <option value="800">800ms（稳定）</option>
+                    <option value="1200">1200ms（更稳）</option>
+                </select>
+                <div class="hint-card">建议在批量任务时保持较高间隔，脚本会在每处理 100 条后自动额外冷却，降低限流概率。</div>
+            </div>
+
+            <div class="btn-row">
+                <button id="actionBtn" class="btn btn-primary" disabled>开始查询</button>
+                <button id="resetBtn" class="btn btn-secondary">重置任务</button>
+            </div>
+        </div>
+
+        <div id="statusBox"></div>
+
+        <div class="progress-card" id="progressCard">
+            <div class="progress-head">
+                <span>进度 / 状态</span>
+                <span id="progressText">0%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="hint" id="progressCount">0 / 0</div>
+        </div>
+
+        <div class="download-section" id="downloadSection">
+            <div class="section-title">下载结果</div>
+            <div class="download-grid">
+                <button class="btn btn-download" onclick="exportData('xlsx')">Excel</button>
+                <button class="btn btn-download" onclick="exportData('csv')">CSV</button>
+                <button class="btn btn-download" onclick="exportData('txt')">TXT</button>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <div id="panel"></div>
+
+    <script>
+        var map = null;
+        var pluginReady = false;
+        var rawRows = [];
+        var taskItems = [];
+        var resultRecords = [];
+        var markers = [];
+        var activeInfoWindow = null;
+        var lastLiveViewAt = 0;
+        var taskState = 'IDLE';
+        var currentIndex = 0;
+        var cityMode = 'manual';
+        var hasHeaderRow = false;
+        var TABLE_HEADERS = ['序号', '原始查询词', '原始城市', '命中方式', '命中名称', '经度', '纬度', '命中地址', '命中城市', '命中区县', 'POI类型', 'POI_ID', '状态', '备注'];
+
+        var keySection = document.getElementById('keySection');
+        var mainControls = document.getElementById('mainControls');
+        var apiKeyInput = document.getElementById('apiKeyInput');
+        var apiSecretInput = document.getElementById('apiSecretInput');
+        var loadMapBtn = document.getElementById('loadMapBtn');
+        var fileInput = document.getElementById('fileInput');
+        var headerModeSelect = document.getElementById('headerModeSelect');
+        var queryColumnSelect = document.getElementById('queryColumnSelect');
+        var cityColumnSelect = document.getElementById('cityColumnSelect');
+        var manualCityInput = document.getElementById('manualCityInput');
+        var cityLimitCheckbox = document.getElementById('cityLimitCheckbox');
+        var actionBtn = document.getElementById('actionBtn');
+        var resetBtn = document.getElementById('resetBtn');
+        var statusBox = document.getElementById('statusBox');
+        var progressCard = document.getElementById('progressCard');
+        var progressFill = document.getElementById('progressFill');
+        var progressText = document.getElementById('progressText');
+        var progressCount = document.getElementById('progressCount');
+        var downloadSection = document.getElementById('downloadSection');
+        var manualCityCard = document.getElementById('manualCityCard');
+        var columnCityCard = document.getElementById('columnCityCard');
+        var cityColumnGroup = document.getElementById('cityColumnGroup');
+        var controlPanel = document.getElementById('controlPanel');
+        var togglePanelBtn = document.getElementById('togglePanelBtn');
+
+        document.addEventListener('DOMContentLoaded', function () {
+            togglePanelBtn.addEventListener('click', togglePanelCollapse);
+            apiKeyInput.value = localStorage.getItem('amap_api_key') || '';
+            apiSecretInput.value = localStorage.getItem('amap_api_secret') || '';
+            setCityMode('manual');
+            updateActionButton();
+            showStatus('请先填写 Key 与安全密钥，再加载地图。', 'info');
+        });
+
+        loadMapBtn.addEventListener('click', loadMap);
+        fileInput.addEventListener('change', handleFileChange);
+        headerModeSelect.addEventListener('change', handleStructureChange);
+        queryColumnSelect.addEventListener('change', handleStructureChange);
+        cityColumnSelect.addEventListener('change', handleStructureChange);
+        manualCityInput.addEventListener('input', function () {
+            if (taskState === 'RUNNING' || taskState === 'PAUSED') return;
+            buildTaskItems();
+            updateActionButton();
+        });
+        manualCityCard.addEventListener('click', function () {
+            if (taskState === 'RUNNING' || taskState === 'PAUSED') return;
+            setCityMode('manual');
+            buildTaskItems();
+            updateActionButton();
+        });
+        columnCityCard.addEventListener('click', function () {
+            if (taskState === 'RUNNING' || taskState === 'PAUSED') return;
+            setCityMode('column');
+            buildTaskItems();
+            updateActionButton();
+        });
+        actionBtn.addEventListener('click', function () {
+            if (taskState === 'RUNNING') {
+                pauseTask();
+                return;
+            }
+            if (taskState === 'IDLE' || taskState === 'PAUSED') {
+                startOrResumeTask();
+            }
+        });
+        resetBtn.addEventListener('click', resetTask);
+
+        function loadMap() {
+            var key = apiKeyInput.value.trim();
+            var secret = apiSecretInput.value.trim();
+            if (!key || !secret) {
+                showStatus('请完整填写 Key 和安全密钥。', 'error');
+                return;
+            }
+            loadMapBtn.disabled = true;
+            loadMapBtn.textContent = '加载中...';
+            localStorage.setItem('amap_api_key', key);
+            localStorage.setItem('amap_api_secret', secret);
+            window._AMapSecurityConfig = { securityJsCode: secret };
+            if (window.AMap && typeof AMap.Map === 'function') {
+                initMap();
+                return;
+            }
+            var oldScript = document.getElementById('amapScript');
+            if (oldScript) oldScript.remove();
+            var script = document.createElement('script');
+            script.id = 'amapScript';
+            script.src = 'https://webapi.amap.com/maps?v=2.0&key=' + encodeURIComponent(key) + '&plugin=AMap.PlaceSearch&callback=initMap';
+            script.onerror = function () {
+                loadMapBtn.disabled = false;
+                loadMapBtn.textContent = '验证并加载地图';
+                showStatus('地图加载失败，请检查网络、Key 或安全密钥。', 'error');
+            };
+            document.head.appendChild(script);
+        }
+
+        function initMap() {
+            if (map) return;
+            try {
+                map = new AMap.Map('container', {
+                    resizeEnable: true,
+                    center: [116.397428, 39.90923],
+                    zoom: 11
+                });
+                keySection.classList.add('hidden');
+                mainControls.classList.remove('hidden');
+                showStatus('地图已加载成功，请上传文件并开始处理。', 'success');
+            } catch (error) {
+                loadMapBtn.disabled = false;
+                loadMapBtn.textContent = '验证并加载地图';
+                showStatus('地图初始化失败：' + error.message, 'error');
+            }
+        }
+
+        window.initMap = initMap;
+
+        function handleFileChange(e) {
+            var file = e.target.files[0];
+            if (!file) return;
+            if (taskState === 'RUNNING' || taskState === 'PAUSED') {
+                resetTask();
+            }
+            showStatus('正在读取文件，请稍候。', 'info');
+            readFileRows(file).then(function (rows) {
+                rawRows = rows;
+                rebuildColumnOptions();
+                buildTaskItems();
+                resultRecords = [];
+                currentIndex = 0;
+                clearMarkers();
+                updateProgress(0, taskItems.length);
+                downloadSection.style.display = taskItems.length > 0 ? 'block' : 'none';
+                if (taskItems.length > 0) {
+                    showStatus('已读取 ' + taskItems.length + ' 条可查询数据，可开始任务。', 'success');
+                } else {
+                    showStatus('未读取到有效查询数据，请检查文件内容或列选择。', 'error');
+                }
+                updateActionButton();
+            }).catch(function (error) {
+                rawRows = [];
+                taskItems = [];
+                resultRecords = [];
+                updateActionButton();
+                showStatus('文件读取失败：' + error.message, 'error');
+            });
+        }
+
+        function handleStructureChange() {
+            if (taskState === 'RUNNING' || taskState === 'PAUSED') return;
+            buildTaskItems();
+            resultRecords = [];
+            currentIndex = 0;
+            clearMarkers();
+            updateProgress(0, taskItems.length);
+            downloadSection.style.display = taskItems.length > 0 ? 'block' : 'none';
+            if (taskItems.length > 0) {
+                showStatus('已根据当前列配置准备 ' + taskItems.length + ' 条数据。', 'success');
+            } else if (rawRows.length > 0) {
+                showStatus('当前列配置下没有可查询内容。', 'warning');
+            }
+            updateActionButton();
+        }
+
+        function readFileRows(file) {
+            return new Promise(function (resolve, reject) {
+                var lowerName = file.name.toLowerCase();
+                var reader = new FileReader();
+                reader.onerror = function () {
+                    reject(new Error('文件读取失败'));
+                };
+                if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+                    reader.onload = function (event) {
+                        try {
+                            var workbook = XLSX.read(new Uint8Array(event.target.result), { type: 'array' });
+                            var sheetName = workbook.SheetNames[0];
+                            var rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: '' });
+                            resolve(rows.map(normalizeRow).filter(function (row) { return row.length > 0; }));
+                        } catch (error) {
+                            reject(error);
+                        }
+                    };
+                    reader.readAsArrayBuffer(file);
+                    return;
+                }
+                reader.onload = function (event) {
+                    try {
+                        var isCsv = lowerName.endsWith('.csv');
+                        resolve(parseTextRows(String(event.target.result || ''), isCsv ? ',' : 'auto'));
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                reader.readAsText(file, 'utf-8');
+            });
+        }
+
+        function normalizeRow(row) {
+            return (row || []).map(function (value) {
+                return value == null ? '' : String(value).trim();
+            }).filter(function (_, index, arr) {
+                return index < arr.length;
+            });
+        }
+
+        function parseTextRows(text, mode) {
+            var lines = text.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+            if (mode === ',') {
+                return lines.map(parseCsvLine);
+            }
+            var hasTab = lines.some(function (line) { return line.indexOf('\t') >= 0; });
+            var hasComma = lines.some(function (line) { return line.indexOf(',') >= 0; });
+            if (hasTab) {
+                return lines.map(function (line) {
+                    return line.split('\t').map(function (value) { return value.trim(); });
+                });
+            }
+            if (hasComma) {
+                return lines.map(parseCsvLine);
+            }
+            return lines.map(function (line) {
+                return line.split(/\s+/).map(function (value) { return value.trim(); });
+            });
+        }
+
+        function parseCsvLine(line) {
+            var cells = [];
+            var cell = '';
+            var inQuote = false;
+            for (var i = 0; i < line.length; i++) {
+                var ch = line[i];
+                if (ch === '"') {
+                    if (inQuote && line[i + 1] === '"') {
+                        cell += '"';
+                        i++;
+                    } else {
+                        inQuote = !inQuote;
+                    }
+                } else if (ch === ',' && !inQuote) {
+                    cells.push(cell.trim());
+                    cell = '';
+                } else {
+                    cell += ch;
+                }
+            }
+            cells.push(cell.trim());
+            return cells;
+        }
+
+        function rebuildColumnOptions() {
+            var maxCols = rawRows.reduce(function (max, row) {
+                return Math.max(max, row.length);
+            }, 0);
+            queryColumnSelect.innerHTML = '';
+            cityColumnSelect.innerHTML = '';
+
+            if (maxCols === 0) {
+                appendOption(queryColumnSelect, '0', '第 1 列');
+                appendOption(cityColumnSelect, '', '不使用');
+                queryColumnSelect.disabled = true;
+                cityColumnSelect.disabled = true;
+                return;
+            }
+
+            appendOption(cityColumnSelect, '', '不使用');
+            for (var i = 0; i < maxCols; i++) {
+                var label = buildColumnLabel(i);
+                appendOption(queryColumnSelect, String(i), label);
+                appendOption(cityColumnSelect, String(i), label);
+            }
+            queryColumnSelect.disabled = false;
+            cityColumnSelect.disabled = false;
+            queryColumnSelect.value = queryColumnSelect.options[0] ? queryColumnSelect.options[0].value : '0';
+            cityColumnSelect.value = '';
+        }
+
+        function buildColumnLabel(index) {
+            var prefix = '第 ' + (index + 1) + ' 列';
+            var firstRow = rawRows[0] || [];
+            var headerText = firstRow[index] ? String(firstRow[index]).trim() : '';
+            if (!headerText) return prefix;
+            return prefix + '（' + headerText + '）';
+        }
+
+        function appendOption(select, value, text) {
+            var option = document.createElement('option');
+            option.value = value;
+            option.textContent = text;
+            select.appendChild(option);
+        }
+
+        function inferHasHeaderRow() {
+            if (!rawRows.length) return false;
+            var firstRow = rawRows[0] || [];
+            var secondRow = rawRows[1] || [];
+            if (!firstRow.length || !secondRow.length) return false;
+            var firstTextCount = firstRow.filter(function (cell) { return cell && isNaN(Number(cell)); }).length;
+            var secondTextCount = secondRow.filter(function (cell) { return cell && isNaN(Number(cell)); }).length;
+            return firstTextCount >= 2 && secondTextCount >= 1;
+        }
+
+        function resolveHeaderMode() {
+            var mode = headerModeSelect.value;
+            if (mode === 'header') return true;
+            if (mode === 'data') return false;
+            return inferHasHeaderRow();
+        }
+
+        function setCityMode(mode) {
+            cityMode = mode;
+            manualCityCard.classList.toggle('active', mode === 'manual');
+            columnCityCard.classList.toggle('active', mode === 'column');
+            cityColumnGroup.classList.toggle('hidden', mode !== 'column');
+        }
+
+        function togglePanelCollapse() {
+            var collapsed = controlPanel.classList.toggle('collapsed');
+            togglePanelBtn.textContent = collapsed ? '▶' : '◀';
+            togglePanelBtn.title = collapsed ? '展开面板' : '收起面板';
+        }
+
+        function buildTaskItems() {
+            hasHeaderRow = resolveHeaderMode();
+            var queryIndex = parseInt(queryColumnSelect.value || '0', 10);
+            var cityIndex = cityColumnSelect.value === '' ? -1 : parseInt(cityColumnSelect.value, 10);
+            var startRow = hasHeaderRow ? 1 : 0;
+            taskItems = rawRows.slice(startRow).map(function (row, rowOffset) {
+                var queryText = row[queryIndex] == null ? '' : String(row[queryIndex]).trim();
+                var fileCity = cityIndex >= 0 && row[cityIndex] != null ? String(row[cityIndex]).trim() : '';
+                var manualCity = manualCityInput.value.trim();
+                var cityText = cityMode === 'column' ? (fileCity || manualCity) : manualCity;
+                return {
+                    rowNumber: rowOffset + 1,
+                    queryText: queryText,
+                    rawCity: fileCity,
+                    cityText: cityText,
+                    row: row
+                };
+            }).filter(function (item) {
+                return item.queryText;
+            });
+        }
+
+        function updateActionButton() {
+            if (taskState === 'RUNNING') {
+                actionBtn.textContent = '暂停查询';
+                actionBtn.disabled = false;
+                return;
+            }
+            if (taskState === 'PAUSED') {
+                actionBtn.textContent = '继续查询';
+                actionBtn.disabled = false;
+                return;
+            }
+            if (taskState === 'DONE') {
+                actionBtn.textContent = '查询完成';
+                actionBtn.disabled = true;
+                return;
+            }
+            actionBtn.textContent = '开始查询';
+            actionBtn.disabled = taskItems.length === 0 || !map;
+        }
+
+        function setControlsLocked(locked) {
+            fileInput.disabled = locked;
+            headerModeSelect.disabled = locked;
+            queryColumnSelect.disabled = locked;
+            cityColumnSelect.disabled = locked;
+            manualCityInput.disabled = locked;
+            cityLimitCheckbox.disabled = locked;
+            manualCityCard.style.pointerEvents = locked ? 'none' : 'auto';
+            columnCityCard.style.pointerEvents = locked ? 'none' : 'auto';
+        }
+
+        function startOrResumeTask() {
+            if (!map) {
+                showStatus('地图尚未加载，请先完成 Key 与安全密钥验证。', 'error');
+                return;
+            }
+            if (!taskItems.length) {
+                showStatus('暂无可查询数据，请先上传文件并选择查询列。', 'error');
+                return;
+            }
+            if (taskState === 'IDLE') {
+                resultRecords = [];
+                currentIndex = 0;
+                clearMarkers();
+                updateProgress(0, taskItems.length);
+            }
+            taskState = 'RUNNING';
+            setControlsLocked(true);
+            progressCard.style.display = 'block';
+            downloadSection.style.display = 'block';
+            updateActionButton();
+            showStatus(currentIndex === 0 ? '开始批量查询，请稍候。' : '继续批量查询。', 'info');
+            ensurePlaceSearchPlugin().then(processLoop).catch(function (error) {
+                taskState = 'IDLE';
+                setControlsLocked(false);
+                updateActionButton();
+                showStatus('加载 PlaceSearch 插件失败：' + error.message, 'error');
+            });
+        }
+
+        function pauseTask() {
+            taskState = 'PAUSED';
+            updateActionButton();
+            showStatus('已暂停，可随时下载当前结果。', 'warning');
+        }
+
+        function resetTask() {
+            taskState = 'IDLE';
+            currentIndex = 0;
+            resultRecords = [];
+            lastLiveViewAt = 0;
+            clearMarkers();
+            setControlsLocked(false);
+            progressCard.style.display = taskItems.length > 0 ? 'block' : 'none';
+            downloadSection.style.display = taskItems.length > 0 ? 'block' : 'none';
+            document.getElementById('panel').innerHTML = '';
+            updateProgress(0, taskItems.length);
+            updateActionButton();
+            showStatus('任务已重置。', 'info');
+        }
+
+        function ensurePlaceSearchPlugin() {
+            return new Promise(function (resolve, reject) {
+                if (pluginReady) {
+                    resolve();
+                    return;
+                }
+                if (!window.AMap || typeof AMap.plugin !== 'function') {
+                    reject(new Error('当前环境不支持 AMap.plugin'));
+                    return;
+                }
+                AMap.plugin(['AMap.PlaceSearch'], function () {
+                    pluginReady = true;
+                    resolve();
+                });
+            });
+        }
+
+        async function processLoop() {
+            var total = taskItems.length;
+            while (currentIndex < total && taskState === 'RUNNING') {
+                var item = taskItems[currentIndex];
+                updateProgress(currentIndex, total);
+                var result = await searchPlace(item);
+                resultRecords.push(result);
+                if (result.lng !== '' && result.lat !== '') {
+                    var marker = addMarker(result);
+                    syncLiveMapView(marker, result, currentIndex + 1, total);
+                }
+                currentIndex++;
+                updateProgress(currentIndex, total);
+                if (currentIndex % 100 === 0 && currentIndex < total && taskState === 'RUNNING') {
+                    showStatus('已处理 ' + currentIndex + ' 条，正在进行批次冷却。', 'warning');
+                    await sleep(10000);
+                }
+                if (currentIndex < total && taskState === 'RUNNING') {
+                    await sleep(parseInt(document.getElementById('delaySelect').value, 10));
+                }
+            }
+            if (currentIndex >= total) {
+                taskState = 'DONE';
+                setControlsLocked(false);
+                updateActionButton();
+                if (markers.length > 0 && map) {
+                    map.setFitView(markers);
+                }
+                showStatus('查询完成，共处理 ' + total + ' 条。', 'success');
+            }
+        }
+
+        function searchPlace(item) {
+            return new Promise(function (resolve) {
+                var finished = false;
+                var place = new AMap.PlaceSearch({
+                    city: item.cityText || '',
+                    citylimit: Boolean(item.cityText && cityLimitCheckbox.checked),
+                    pageSize: 1,
+                    extensions: 'all'
+                });
+
+                place.search(item.queryText, function (status, result) {
+                    if (finished) return;
+                    finished = true;
+                    if (status === 'complete' && result && result.poiList && result.poiList.pois && result.poiList.pois.length > 0) {
+                        var poi = result.poiList.pois[0];
+                        resolve({
+                            rowNumber: item.rowNumber,
+                            queryText: item.queryText,
+                            inputCity: item.cityText || '',
+                            source: 'PlaceSearch',
+                            matchedName: poi.name || '',
+                            lng: poi.location && typeof poi.location.lng !== 'undefined' ? poi.location.lng : '',
+                            lat: poi.location && typeof poi.location.lat !== 'undefined' ? poi.location.lat : '',
+                            address: poi.address || '',
+                            matchedCity: poi.cityname || '',
+                            matchedDistrict: poi.adname || '',
+                            poiType: poi.type || '',
+                            poiId: poi.id || '',
+                            status: '成功',
+                            remark: ''
+                        });
+                        return;
+                    }
+                    resolve({
+                        rowNumber: item.rowNumber,
+                        queryText: item.queryText,
+                        inputCity: item.cityText || '',
+                        source: 'None',
+                        matchedName: '',
+                        lng: '',
+                        lat: '',
+                        address: '',
+                        matchedCity: '',
+                        matchedDistrict: '',
+                        poiType: '',
+                        poiId: '',
+                        status: status === 'no_data' ? '未找到' : '失败',
+                        remark: extractSearchRemark(status, result)
+                    });
+                });
+
+                setTimeout(function () {
+                    if (finished) return;
+                    finished = true;
+                    resolve({
+                        rowNumber: item.rowNumber,
+                        queryText: item.queryText,
+                        inputCity: item.cityText || '',
+                        source: 'None',
+                        matchedName: '',
+                        lng: '',
+                        lat: '',
+                        address: '',
+                        matchedCity: '',
+                        matchedDistrict: '',
+                        poiType: '',
+                        poiId: '',
+                        status: '超时',
+                        remark: '请求超时'
+                    });
+                }, 8000);
+            });
+        }
+
+        function extractSearchRemark(status, result) {
+            if (!result) return status || '未知状态';
+            if (typeof result.info === 'string' && result.info) return result.info;
+            if (Array.isArray(result.keywordList) && result.keywordList.length > 0) {
+                return '建议关键词：' + result.keywordList.slice(0, 3).join('、');
+            }
+            if (Array.isArray(result.cityList) && result.cityList.length > 0) {
+                return '建议城市：' + result.cityList.slice(0, 3).map(function (city) { return city.name; }).join('、');
+            }
+            return status || '未知状态';
+        }
+
+        function addMarker(record) {
+            if (!map || !window.AMap) return null;
+            var marker = new AMap.Marker({
+                map: map,
+                position: [record.lng, record.lat],
+                title: record.matchedName || record.queryText
+            });
+            markers.push(marker);
+            return marker;
+        }
+
+        function syncLiveMapView(marker, record, handledCount, total) {
+            if (!map || !marker || !window.AMap) return;
+            var now = Date.now();
+            var shouldMoveView = handledCount <= 3 || handledCount === total || now - lastLiveViewAt >= 900 || handledCount % 5 === 0;
+            var title = record.matchedName || record.queryText;
+            var cityText = record.matchedCity || record.inputCity || '未指定城市';
+            var addressText = record.address || '无地址信息';
+            var content = '<div style="min-width:220px;font-size:12px;line-height:1.6;">'
+                + '<div style="font-weight:700;color:#1f2a44;">' + escapeHtml(title) + '</div>'
+                + '<div>城市：' + escapeHtml(cityText) + '</div>'
+                + '<div>坐标：' + escapeHtml(String(record.lng)) + ', ' + escapeHtml(String(record.lat)) + '</div>'
+                + '<div>地址：' + escapeHtml(addressText) + '</div>'
+                + '</div>';
+            if (!activeInfoWindow) {
+                activeInfoWindow = new AMap.InfoWindow({ offset: new AMap.Pixel(0, -28) });
+            }
+            activeInfoWindow.setContent(content);
+            activeInfoWindow.open(map, marker.getPosition());
+            document.getElementById('panel').innerHTML = content;
+            if (shouldMoveView) {
+                map.setCenter(marker.getPosition());
+                lastLiveViewAt = now;
+            }
+        }
+
+        function clearMarkers() {
+            markers.forEach(function (marker) {
+                marker.setMap(null);
+            });
+            markers = [];
+            if (activeInfoWindow) {
+                activeInfoWindow.close();
+            }
+            if (map) {
+                map.clearInfoWindow();
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function updateProgress(current, total) {
+            if (total <= 0) {
+                progressFill.style.width = '0%';
+                progressText.textContent = '0%';
+                progressCount.textContent = '0 / 0';
+                return;
+            }
+            var percent = Math.round((current / total) * 100);
+            progressFill.style.width = percent + '%';
+            progressText.textContent = percent + '%';
+            progressCount.textContent = current + ' / ' + total;
+            progressCard.style.display = 'block';
+        }
+
+        function showStatus(message, type) {
+            statusBox.textContent = message;
+            statusBox.className = 'status-' + type;
+        }
+
+        function sleep(ms) {
+            return new Promise(function (resolve) {
+                setTimeout(resolve, ms);
+            });
+        }
+
+        function buildExportRows() {
+            return [TABLE_HEADERS].concat(resultRecords.map(function (record) {
+                return [
+                    record.rowNumber,
+                    record.queryText,
+                    record.inputCity,
+                    record.source,
+                    record.matchedName,
+                    record.lng,
+                    record.lat,
+                    record.address,
+                    record.matchedCity,
+                    record.matchedDistrict,
+                    record.poiType,
+                    record.poiId,
+                    record.status,
+                    record.remark
+                ];
+            }));
+        }
+
+        function exportData(format) {
+            var rows = buildExportRows();
+            if (rows.length <= 1) {
+                alert('暂无可导出的结果。');
+                return;
+            }
+            var timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '').replace('T', '_');
+            var fileName = '经纬度结果_独立版_' + timestamp + '.' + format;
+            if (format === 'xlsx') {
+                var workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), '经纬度');
+                XLSX.writeFile(workbook, fileName);
+                return;
+            }
+            if (format === 'csv') {
+                saveBlob(new Blob(['﻿' + rows.map(function (row) {
+                    return row.map(function (cell) {
+                        return '"' + String(cell == null ? '' : cell).replace(/"/g, '""') + '"';
+                    }).join(',');
+                }).join('\n')], { type: 'text/csv;charset=utf-8' }), fileName);
+                return;
+            }
+            saveBlob(new Blob(['﻿' + rows.map(function (row) {
+                return row.map(function (cell) { return cell == null ? '' : cell; }).join('\t');
+            }).join('\n')], { type: 'text/plain;charset=utf-8' }), fileName);
+        }
+
+        function saveBlob(blob, fileName) {
+            var link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = fileName;
+            link.click();
+            setTimeout(function () {
+                URL.revokeObjectURL(link.href);
+            }, 1000);
+        }
+
+        window.exportData = exportData;
+    </script>
+</body>
+
+</html>
